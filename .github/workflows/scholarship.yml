@@ -1,9 +1,8 @@
-
 name: Scholarship Alert
 
 on:
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '*/5 * * * *'
 
   workflow_dispatch:
     inputs:
