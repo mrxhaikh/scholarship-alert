@@ -4,10 +4,11 @@ name: Scholarship Alert
 on:
   schedule:
     - cron: '7,37 * * * *'
+
   workflow_dispatch:
     inputs:
       test_mode:
-        description: Send WhatsApp test message
+        description: Send WhatsApp and Telegram test
         type: boolean
         default: false
 
@@ -24,9 +25,11 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
@@ -40,17 +43,24 @@ jobs:
           TWILIO_API_SECRET: ${{ secrets.TWILIO_API_SECRET }}
           WHATSAPP_FROM: ${{ secrets.WHATSAPP_FROM }}
           WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TEST_MODE: ${{ inputs.test_mode }}
         run: python scholarship.py
 
       - name: Save alert status
+        if: always()
         run: |
-          if [ -f alert_sent.txt ]; then
-            git config user.name "Scholarship Bot"
-            git config user.email "bot@users.noreply.github.com"
-            git add alert_sent.txt
-            if ! git diff --cached --quiet; then
-              git commit -m "Scholarship alert sent"
-              git push
+          git config user.name "Scholarship Bot"
+          git config user.email "bot@users.noreply.github.com"
+
+          for file in telegram_sent.txt whatsapp_sent.txt; do
+            if [ -f "$file" ]; then
+              git add "$file"
             fi
+          done
+
+          if ! git diff --cached --quiet; then
+            git commit -m "Save scholarship alert status"
+            git push
           fi
