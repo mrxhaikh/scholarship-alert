@@ -20,18 +20,26 @@ def send_whatsapp(message):
     msg = client.messages.create(
         from_=os.environ["WHATSAPP_FROM"],
         to=os.environ["WHATSAPP_TO"],
-        body=message
+        body=message,
+        status_callback=""
     )
 
     for _ in range(12):
-        status = client.messages(msg.sid).fetch().status
+        result = client.messages(msg.sid).fetch()
+        status = result.status
+
+        print(f"Message status: {status}")
 
         if status in ("delivered", "read"):
             print("WhatsApp message delivered!")
             return
 
         if status in ("failed", "undelivered", "canceled"):
-            raise RuntimeError(f"Message failed: {status}")
+            raise RuntimeError(
+                f"Message failed: {status}, "
+                f"Error code: {result.error_code}, "
+                f"Error: {result.error_message}"
+            )
 
         time.sleep(5)
 
